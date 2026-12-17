@@ -1,0 +1,24 @@
+'use strict';
+
+const fs = require('node:fs');
+
+// Read the whole input: a JSON array of records, each with a safe-integer id.
+const records = JSON.parse(fs.readFileSync(0, 'utf8'));
+
+// One pass, keeping the first record seen for each id. Later duplicates,
+// whatever data they carry, are dropped; every field of the survivor stays.
+const firstById = new Map();
+for (const record of records) {
+  if (!firstById.has(record.id)) {
+    firstById.set(record.id, record);
+  }
+}
+
+// Sort by id as a number, so negatives and large safe integers order by
+// value rather than as text. Comparing with > and < (instead of subtracting)
+// keeps the result exact even at the extremes of the safe-integer range.
+const cleaned = [...firstById.values()].sort(
+  (a, b) => (a.id > b.id) - (a.id < b.id),
+);
+
+process.stdout.write(JSON.stringify(cleaned));
